@@ -10,7 +10,9 @@ import type {
   IntakeSession,
   IntakeStartResult,
   IntakeTurnResult,
+  InvestigationLogCounts,
   NeedsInput,
+  ResumeState,
 } from "./types";
 
 export class ApiError extends Error {
@@ -109,4 +111,43 @@ export const api = {
 
   agentStatus: (dossierId: string) =>
     request<AgentStatus>("GET", `/api/dossiers/${dossierId}/agent/status`),
+
+  // ---------- Lifecycle: resume + log counts ----------
+  //
+  // These target v2 endpoints added by the backend-resume agent in
+  // parallel. On a v1 backend they 404; the client swallows those and
+  // returns null so the UI gracefully degrades.
+
+  resumeAgent: (dossierId: string) =>
+    request<unknown>("POST", `/api/dossiers/${dossierId}/resume`),
+
+  getResumeState: async (dossierId: string): Promise<ResumeState | null> => {
+    try {
+      return await request<ResumeState>(
+        "GET",
+        `/api/dossiers/${dossierId}/resume-state`,
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  getInvestigationLogCounts: async (
+    dossierId: string,
+  ): Promise<InvestigationLogCounts | null> => {
+    try {
+      return await request<InvestigationLogCounts>(
+        "GET",
+        `/api/dossiers/${dossierId}/investigation-log/counts`,
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
 };

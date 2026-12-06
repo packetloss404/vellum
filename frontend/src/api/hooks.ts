@@ -12,6 +12,8 @@ export const qk = {
   dossier: (id: string) => ["dossier", id] as const,
   changeLog: (id: string) => ["dossier", id, "change-log"] as const,
   intake: (id: string) => ["intake", id] as const,
+  resumeState: (id: string) => ["dossier", id, "resume-state"] as const,
+  logCounts: (id: string) => ["dossier", id, "log-counts"] as const,
 };
 
 // ---------- queries ----------
@@ -177,6 +179,40 @@ export function useStopAgent() {
       });
       qc.invalidateQueries({ queryKey: qk.dossier(dossierId) });
       qc.invalidateQueries({ queryKey: qk.changeLog(dossierId) });
+    },
+  });
+}
+
+// ---------- resume / log-counts queries + mutations ----------
+
+export const useResumeState = (dossierId: string) =>
+  useQuery({
+    queryKey: qk.resumeState(dossierId),
+    queryFn: () => api.getResumeState(dossierId),
+    enabled: !!dossierId,
+    // The resume endpoint lives on a sibling agent's branch; don't
+    // retry-storm 404s in the meantime.
+    retry: false,
+  });
+
+export const useInvestigationLogCounts = (dossierId: string) =>
+  useQuery({
+    queryKey: qk.logCounts(dossierId),
+    queryFn: () => api.getInvestigationLogCounts(dossierId),
+    enabled: !!dossierId,
+    retry: false,
+  });
+
+export function useResumeAgent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dossierId: string) => api.resumeAgent(dossierId),
+    onSuccess: (_data, dossierId) => {
+      qc.invalidateQueries({ queryKey: qk.dossier(dossierId) });
+      qc.invalidateQueries({ queryKey: qk.resumeState(dossierId) });
+      qc.invalidateQueries({
+        queryKey: ["dossier", dossierId, "agent-status"],
+      });
     },
   });
 }

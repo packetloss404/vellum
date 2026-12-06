@@ -292,3 +292,156 @@ export interface StartAgentRequest {
   max_turns?: number;
   model?: string | null;
 }
+
+// ---------- v2 / day-3 forward-looking types ----------
+//
+// These mirror the v2 backend shapes the lifecycle spec assumes
+// (investigation plan, debrief, artifacts, sub-investigations, next
+// actions, etc.). They're declared here so the read-only detail page
+// can render them when the backend starts emitting them. On the v1
+// backend, all these fields on `DossierFull` will simply be absent,
+// and the page gracefully renders nothing for them.
+
+export type PlanApprovalState = "draft" | "approved" | "redirected";
+
+export interface InvestigationPlanItem {
+  id: string;
+  question: string;
+  rationale: string;
+}
+
+export interface InvestigationPlan {
+  id: string;
+  items: InvestigationPlanItem[];
+  approval_state: PlanApprovalState;
+  approved_at?: string | null;
+  drafted_at: string;
+  // The decision point the user resolves to approve/redirect the plan,
+  // when one exists. Optional — v1 has no such concept.
+  decision_point_id?: string | null;
+}
+
+export type SubInvestigationState =
+  | "pending"
+  | "in_progress"
+  | "delivered"
+  | "abandoned";
+
+export interface SubInvestigation {
+  id: string;
+  dossier_id: string;
+  scope: string;
+  state: SubInvestigationState;
+  return_summary?: string | null;
+  created_at: string;
+  delivered_at?: string | null;
+}
+
+export type ArtifactKind =
+  | "draft"
+  | "outline"
+  | "script"
+  | "note"
+  | "summary"
+  | string;
+
+export interface Artifact {
+  id: string;
+  dossier_id: string;
+  kind: ArtifactKind;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+export type InvestigationLogEntryKind =
+  | "source_consulted"
+  | "section_written"
+  | "sub_investigation_started"
+  | "sub_investigation_delivered"
+  | "artifact_drafted"
+  | "decision_point_added"
+  | "decision_point_resolved"
+  | "needs_input_added"
+  | "needs_input_resolved"
+  | "reasoning"
+  | string;
+
+export interface InvestigationLogEntry {
+  id: string;
+  dossier_id: string;
+  kind: InvestigationLogEntryKind;
+  summary: string;
+  created_at: string;
+  // Optional free-form payload (URL, section id, artifact id, etc).
+  ref?: string | null;
+}
+
+export interface InvestigationLogCounts {
+  sources_consulted: number;
+  sub_investigations_completed: number;
+  artifacts_drafted: number;
+  sections_written?: number;
+  total?: number;
+}
+
+export interface ConsideredAndRejected {
+  id: string;
+  dossier_id: string;
+  path: string;
+  why_compelling: string;
+  why_rejected: string;
+  created_at: string;
+}
+
+export interface NextAction {
+  id: string;
+  dossier_id: string;
+  order: number;
+  text: string;
+  created_at: string;
+}
+
+export interface Debrief {
+  what_i_did?: string | null;
+  what_i_found?: string | null;
+  what_you_should_do_next?: string | null;
+  what_i_couldnt_figure_out?: string | null;
+  drafted_at?: string | null;
+}
+
+/**
+ * ResumeState — returned by GET /api/dossiers/{id}/resume-state.
+ *
+ * Drives the "Resume" button on DossierPage. If the endpoint doesn't
+ * exist yet on the backend, the client swallows the 404 and returns
+ * null, and the UI falls back to showing Resume unconditionally.
+ */
+export interface ResumeState {
+  has_plan: boolean;
+  plan_approved: boolean;
+  active_work_session_id?: string | null;
+  last_activity_at?: string | null;
+}
+
+// ---------- DossierFull, extended ----------
+//
+// Add the v2 lifecycle surfaces as optional fields. They're undefined
+// against a v1 backend — every renderer checks for truthiness.
+
+declare module "./types" {
+  // (intentionally empty — augmentation happens via the re-declaration below.)
+}
+
+// Re-declare DossierFull with optional v2 fields.
+// (TypeScript merges these with the interface declared above.)
+export interface DossierFull {
+  investigation_plan?: InvestigationPlan | null;
+  sub_investigations?: SubInvestigation[];
+  artifacts?: Artifact[];
+  considered_and_rejected?: ConsideredAndRejected[];
+  next_actions?: NextAction[];
+  debrief?: Debrief | null;
+  investigation_log?: InvestigationLogEntry[];
+}
