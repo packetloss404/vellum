@@ -6,6 +6,7 @@ import { RuledOutList } from "../components/sections/RuledOutList";
 import { ReasoningTrail } from "../components/sections/ReasoningTrail";
 import { NeedsInputBlock } from "../components/needs-input/NeedsInputBlock";
 import { DecisionPointBlock } from "../components/decision-points/DecisionPointBlock";
+import PlanApprovalBlock from "../components/plan-approval/PlanApprovalBlock";
 import { PlanDiffSidebar } from "../components/plan-diff/PlanDiffSidebar";
 import { Pill } from "../components/common/Pill";
 import { DossierHero } from "../components/common/DossierHero";
@@ -49,7 +50,7 @@ function CenteredMessage({ children }: { children: React.ReactNode }) {
 
 export default function DossierPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, isLoading, error } = useDossier(id ?? "");
+  const { data, isLoading, error, refetch } = useDossier(id ?? "");
   const agentStatus = useAgentStatus(id ?? "");
   const startAgent = useStartAgent();
   useDocumentTitle(data?.dossier ? `${data.dossier.title} · Vellum` : "Vellum");

@@ -71,12 +71,27 @@ export const api = {
       { answer },
     ),
 
-  resolveDecisionPoint: (dossierId: string, dpId: string, chosen: string) =>
+  resolveDecisionPoint: (
+    dossierId: string,
+    dpId: string,
+    chosen: string,
+    workSessionId?: string,
+  ) =>
     request<DecisionPoint>(
       "POST",
       `/api/dossiers/${dossierId}/decision-points/${dpId}/resolve`,
-      { chosen },
+      workSessionId
+        ? { chosen, work_session_id: workSessionId }
+        : { chosen },
     ),
+
+  /**
+   * Nudges the agent to take another turn on a dossier. Used by the
+   * plan-approval fallback path where a plan exists but no matching
+   * decision_point has been raised yet.
+   */
+  resumeDossier: (dossierId: string) =>
+    request<unknown>("POST", `/api/dossiers/${dossierId}/resume`),
 
   // ---------- Intake ----------
   startIntake: (openingMessage?: string) =>

@@ -85,15 +85,35 @@ export function useResolveDecisionPoint() {
       dossierId: string;
       decisionPointId: string;
       chosen: string;
+      workSessionId?: string;
     }) =>
       api.resolveDecisionPoint(
         vars.dossierId,
         vars.decisionPointId,
         vars.chosen,
+        vars.workSessionId,
       ),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: qk.dossier(vars.dossierId) });
       qc.invalidateQueries({ queryKey: qk.changeLog(vars.dossierId) });
+    },
+  });
+}
+
+/**
+ * Kicks the agent on a dossier that already has a drafted plan but no
+ * matching decision_point — rare, but possible if the user reloaded the
+ * dossier page between plan creation and the agent's first turn.
+ */
+export function useResumeDossier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dossierId: string) => api.resumeDossier(dossierId),
+    onSuccess: (_data, dossierId) => {
+      qc.invalidateQueries({ queryKey: qk.dossier(dossierId) });
+      qc.invalidateQueries({
+        queryKey: ["dossier", dossierId, "agent-status"],
+      });
     },
   });
 }

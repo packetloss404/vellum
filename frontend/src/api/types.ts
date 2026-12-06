@@ -118,6 +118,13 @@ export interface DecisionOption {
   recommended: boolean;
 }
 
+/**
+ * `kind` is being added by the plan-approval backend gate. Treat it as
+ * optional on the client so older payloads (no `kind` field) still parse,
+ * and so we're resilient to the exact union growing over time.
+ */
+export type DecisionPointKind = "plan_approval" | "pivot" | "scope" | string;
+
 export interface DecisionPoint {
   id: string;
   dossier_id: string;
@@ -128,6 +135,25 @@ export interface DecisionPoint {
   created_at: string;
   resolved_at?: string | null;
   chosen?: string | null;
+  kind?: DecisionPointKind | null;
+}
+
+// ---------- Investigation plan (plan-approval gate) ----------
+
+export interface InvestigationPlanItem {
+  question: string;
+  rationale: string;
+  expected_sources: string[];
+  as_sub_investigation: boolean;
+}
+
+export interface InvestigationPlan {
+  id: string;
+  dossier_id: string;
+  rationale: string;
+  items: InvestigationPlanItem[];
+  created_at: string;
+  approved_at?: string | null;
 }
 
 export interface ReasoningTrailEntry {
@@ -175,6 +201,12 @@ export interface DossierFull {
   reasoning_trail: ReasoningTrailEntry[];
   ruled_out: RuledOut[];
   work_sessions: WorkSession[];
+  /**
+   * The current starter plan for the investigation. Populated after intake.
+   * `null`/undefined means the dossier predates the plan-approval feature or
+   * the agent hasn't drafted one yet.
+   */
+  investigation_plan?: InvestigationPlan | null;
 }
 
 // ---------- API request shapes (Pydantic *Create / *Update / etc.) ----------
